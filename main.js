@@ -17,10 +17,23 @@ const magicSquare = [
 ];
 
 // -------------------------------
+// 固定セル管理
+// -------------------------------
+let fixedCells = Array.from({ length: size }, () => Array(size).fill(false));
+
+function markFixedCells(grid) {
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      fixedCells[y][x] = (grid[y][x] !== null); // null 以外は固定
+    }
+  }
+}
+
+// -------------------------------
 // パズル生成（初期値固定・空欄だけランダム）
 // -------------------------------
 function createPuzzle() {
-  let s = magicSquare.map(row => [...row]); // ←初期値は固定
+  let s = magicSquare.map(row => [...row]); // 初期値は固定
   let attempts = 0;
   const maxAttempts = 2000;
 
@@ -43,7 +56,7 @@ function createPuzzle() {
       }
     }
 
-    // --- 斜め（左上→右下）最低2つ空欄 ---
+    // --- 斜め（左上→右下）---
     while ([...blanks].filter(b => {
       const [y, x] = b.split(",").map(Number);
       return y === x;
@@ -52,7 +65,7 @@ function createPuzzle() {
       blanks.add(`${i},${i}`);
     }
 
-    // --- 斜め（右上→左下）最低2つ空欄 ---
+    // --- 斜め（右上→左下）---
     while ([...blanks].filter(b => {
       const [y, x] = b.split(",").map(Number);
       return x === size - 1 - y;
@@ -79,7 +92,7 @@ function createPuzzle() {
 }
 
 // -------------------------------
-// 条件チェック（各ラインに2つ以上の空欄）
+// 条件チェック
 // -------------------------------
 function isValidPuzzle(g) {
   // 行
@@ -96,14 +109,13 @@ function isValidPuzzle(g) {
     if (blanks < 2) return false;
   }
 
-  // 斜め（左上→右下）
+  // 斜め
   let blanks1 = 0;
   for (let i = 0; i < size; i++) {
     if (g[i][i] === null) blanks1++;
   }
   if (blanks1 < 2) return false;
 
-  // 斜め（右上→左下）
   let blanks2 = 0;
   for (let i = 0; i < size; i++) {
     if (g[i][size - 1 - i] === null) blanks2++;
@@ -115,6 +127,7 @@ function isValidPuzzle(g) {
 
 // 初期化
 let grid = createPuzzle();
+markFixedCells(grid); // ←これが重要！
 
 let isComplete = false;
 let glow = 0;
@@ -148,7 +161,7 @@ function draw() {
     for (let x = 0; x < size; x++) {
       const val = grid[y][x];
       if (val !== null) {
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = fixedCells[y][x] ? "#0ff" : "#fff"; // 固定セルは色を変える
         ctx.fillText(val, x * cell + cell / 2, y * cell + cell / 2);
       }
     }
@@ -234,7 +247,6 @@ canvas.addEventListener("click", (e) => {
     draw();
   }
 });
-
 
 // -------------------------------
 // アニメーションループ
